@@ -17,11 +17,12 @@ export function createInput(canvas) {
     if (CONFIRM.has(e.code)) state.actions |= ACTION_ENTER;
   });
   return {
-    state,
     consume() {
       const a = state.actions;
       state.actions = 0;
       return a;
     },
+    get x() { return state.x; },
+    get y() { return state.y; },
   };
 }

@@ -10,9 +10,15 @@ export function stageShot(canvas, name) {
     world.px = 400;
     world.py = 500;
     world.hasKey = true;
+    world.message = 'You found the brass key.';
   } else if (name === 'end') {
-    world.escaped = true;
+    world.px = 1120;
+    world.py = 500;
+    world.hasKey = true;
+    world.message = 'You escaped.';
+  } else {
+    world.message = 'The Midnight Shift. Find a way out.';
   }
   renderer.draw(world);
-  return world;
+  renderer.draw(world);
 }

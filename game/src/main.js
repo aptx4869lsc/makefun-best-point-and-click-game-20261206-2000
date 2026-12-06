@@ -6,6 +6,7 @@ import { FIELD, PLAYER, STEP } from './config.js';
 import { createInput } from './input.js';
 import { createRenderer } from './render.js';
 import { createWorld, EVENT_CLICK, EVENT_ESCAPE, EVENT_KEY, step } from './world.js';
+import { stageShot } from './shots.js';
 
 const canvas = document.getElementById('game');
 const input = createInput(canvas);
@@ -13,31 +14,29 @@ const renderer = createRenderer(canvas);
 const world = createWorld();
 
 const params = new URLSearchParams(location.search);
+const seed = Number(params.get('seed') || 1);
 const shot = params.get('shot');
 
-function frame(t) {
-  if (shot) {
+if (shot) {
+  stageShot(canvas, shot);
+  window.__shotReady = true;
+} else {
+  let last = performance.now();
+  function frame(now) {
+    let dt = (now - last) / 1000;
+    last = now;
+    if (dt > 0.25) dt = 0.25;
+    let acc = dt;
+    while (acc >= STEP) {
+      const acts = input.consume();
+      if (acts & ACTION_CLICK) world.click(input.x, input.y);
+      if (acts & ACTION_ENTER) world.interact();
+      const ev = step(world, STEP);
+      if (ev & EVENT_ESCAPE) break;
+      acc -= STEP;
+    }
     renderer.draw(world);
-    window.__shotReady = true;
-    return;
+    requestAnimationFrame(frame);
   }
-  const actions = input.consume();
-  if (actions) world.handle(actions, input.state.x, input.state.y);
-  world.px += 0; // movement handled in world.step via pointer target
-  step(world, STEP);
-  renderer.draw(world);
   requestAnimationFrame(frame);
 }
-
-if (shot === 'start') {
-  world.px = PLAYER.start.x;
-  world.py = PLAYER.start.y;
-} else if (shot === 'play') {
-  world.px = 400;
-  world.py = 500;
-  world.hasKey = true;
-} else if (shot === 'end') {
-  world.escaped = true;
-}
-
-requestAnimationFrame(frame);

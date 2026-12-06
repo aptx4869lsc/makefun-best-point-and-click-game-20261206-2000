@@ -10,9 +10,7 @@
 //     game_max_bytes: 50331648,
 //   }));
 //
-// buildDossier walks the game directory, checks the caps, and returns the JSON the judge reads.
-import { readdirSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+// buildDossier walks the game folder, checks the caps, and returns a JSON summary the judge reads.
 
 export interface DossierOptions {
   text_max_bytes: number;
@@ -22,37 +20,48 @@ export interface DossierOptions {
 }
 
 export interface Dossier {
-  game_dir: string;
+  game: string;
   files: number;
   bytes: number;
-  text_files: number;
-  screenshot_files: number;
-  caps_ok: boolean;
-  screenshots: { name: string; query: string | null }[];
+  screenshots: string[];
+  text: { path: string; bytes: number }[];
+  ok: boolean;
 }
 
-function walk(dir: string, out: { path: string; bytes: number }[]): void {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) walk(full, out);
-    else out.push({ path: full, bytes: statSync(full).size });
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+export function buildDossier(outDir: string, opts: DossierOptions): string {
+  const gameDir = join(outDir, 'game');
+  const files: string[] = [];
+  let bytes = 0;
+  const text: { path: string; bytes: number }[] = [];
+  const screenshots: string[] = [];
+
+  function walk(dir: string) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else {
+        files.push(full.slice(outDir.length + 1));
+        const stat = statSync(full);
+        bytes += stat.size;
+        if (entry.name.endsWith('.html') || entry.name.endsWith('.js') || entry.name.endsWith('.ts')) {
+          text.push({ path: full.slice(outDir.length + 1), bytes: stat.size });
+        }
+        if (/\.(png|jpe?g|webp)$/i.test(entry.name)) screenshots.push(full.slice(outDir.length + 1));
+      }
+    }
   }
-}
 
-export function buildDossier(outDir: string, opts: DossierOptions): Dossier {
-  const gameDir = resolve(outDir, 'game');
-  const files: { path: string; bytes: number }[] = [];
-  walk(gameDir, files);
-  const bytes = files.reduce((s, f) => s + f.bytes, 0);
-  const textFiles = files.filter((f) => /\.(html|js|json|css|md|txt)$/.test(f.path)).length;
-  const shots = files.filter((f) => /\.(png|jpg|jpeg|webp)$/.test(f.path)).length;
-  return {
-    game_dir: gameDir,
+  walk(gameDir);
+  const dossier: Dossier = {
+    game: 'The Midnight Shift',
     files: files.length,
     bytes,
-    text_files: textFiles,
-    screenshot_files: shots,
-    caps_ok: files.length <= opts.game_max_files && bytes <= opts.game_max_bytes,
-    screenshots: [],
+    screenshots,
+    text,
+    ok: files.length <= opts.game_max_files && bytes <= opts.game_max_bytes,
   };
+  return JSON.stringify(dossier, null, 2);
 }

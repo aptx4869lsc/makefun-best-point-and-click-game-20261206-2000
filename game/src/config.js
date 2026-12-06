@@ -11,27 +11,25 @@ export const PLAYER = {
   start: { x: 640, y: 660 },
 };
 
-export const FLOOR_Y = 560;
+export const FLOOR_Y = 600;
 
-export const DESK = { x: 120, y: 380, w: 260, h: 120 };
-export const CHAIR = { x: 250, y: 520, w: 60, h: 60 };
-export const LAMP = { x: 250, y: 300, r: 26 };
-export const DOOR = { x: 1080, y: 300, w: 120, h: 260 };
-export const KEY = { x: 250, y: 470, r: 12 };
+export const DESK = { x: 120, y: 470, w: 220, h: 90 };
+export const CHAIR = { x: 360, y: 500, w: 50, h: 90 };
+export const LAMP = { x: 230, y: 380, r: 26 };
+export const KEY = { x: 250, y: 455, r: 9 };
+export const DOOR = { x: 1120, y: 360, w: 90, h: 240 };
+export const CLOCK = { x: 640, y: 120, r: 40 };
 
 export const PALETTE = {
-  bg: '#07090d',
-  floor: '#141a22',
-  wall: '#1d2530',
-  desk: '#3a2c20',
-  chair: '#4a3826',
+  floor: '#1a1f2b',
+  wall: '#10141c',
+  desk: '#3a2a1c',
+  chair: '#2a1d12',
   lamp: '#f2c14e',
-  door: '#5a4632',
-  doorOpen: '#0d1117',
-  key: '#e8c25a',
-  player: '#7fb3ff',
-  text: '#d7e3ee',
-  dim: '#8fa0b3',
+  key: '#e0a82e',
+  door: '#4a3320',
+  player: '#e8e8e8',
+  text: '#cfd6e4',
 };
 
-export const FONT = '16px ui-monospace, monospace';
+export const FONT = '16px monospace';

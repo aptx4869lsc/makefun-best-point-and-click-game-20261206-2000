@@ -10,12 +10,10 @@ export function createRenderer(canvas) {
     const ox = (canvas.width - FIELD.width * scale) / 2;
     const oy = (canvas.height - FIELD.height * scale) / 2;
     ctx.setTransform(scale, 0, 0, scale, ox, oy);
-    ctx.clearRect(0, 0, FIELD.width, FIELD.height);
     ctx.fillStyle = PALETTE.wall;
-    ctx.fillRect(0, 0, FIELD.width, FLOOR_Y);
+    ctx.fillRect(0, 0, FIELD.width, FIELD.height);
     ctx.fillStyle = PALETTE.floor;
     ctx.fillRect(0, FLOOR_Y, FIELD.width, FIELD.height - FLOOR_Y);
-
     ctx.fillStyle = PALETTE.desk;
     ctx.fillRect(DESK.x, DESK.y, DESK.w, DESK.h);
     ctx.fillStyle = PALETTE.chair;
@@ -24,22 +22,18 @@ export function createRenderer(canvas) {
     ctx.beginPath();
     ctx.arc(LAMP.x, LAMP.y, LAMP.r, 0, Math.PI * 2);
     ctx.fill();
-
-    ctx.fillStyle = world.escaped ? PALETTE.doorOpen : PALETTE.door;
-    ctx.fillRect(DOOR.x, DOOR.y, DOOR.w, DOOR.h);
-
-    if (!world.hasKey) {
+    if (world.hasKey) {
       ctx.fillStyle = PALETTE.key;
       ctx.beginPath();
       ctx.arc(KEY.x, KEY.y, KEY.r, 0, Math.PI * 2);
       ctx.fill();
     }
-
+    ctx.fillStyle = PALETTE.door;
+    ctx.fillRect(DOOR.x, DOOR.y, DOOR.w, DOOR.h);
     ctx.fillStyle = PALETTE.player;
     ctx.beginPath();
     ctx.arc(world.px, world.py, PLAYER.radius, 0, Math.PI * 2);
     ctx.fill();
-
     ctx.fillStyle = PALETTE.text;
     ctx.font = FONT;
     ctx.fillText(world.message, 40, 40);
