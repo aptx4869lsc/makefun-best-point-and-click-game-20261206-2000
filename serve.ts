@@ -11,27 +11,30 @@ const portIndex = args.indexOf('--port');
 const port = portIndex >= 0 ? Number(args[portIndex + 1]) : 8080;
 
 const types = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.json': 'application/json',
 };
 
 createServer((req, res) => {
-  const path = normalize(join(root, decodeURIComponent(req.url.split('?')[0])));
+  const url = req.url.split('?')[0];
+  const path = normalize(join(root, url));
   if (!path.startsWith(root + sep) && path !== root) {
-    res.writeHead(403).end('forbidden');
+    res.writeHead(403).end();
     return;
   }
   try {
     const stat = statSync(path);
-    if (!stat.isFile()) {
-      res.writeHead(404).end('not found');
+    if (stat.isDirectory()) {
+      res.writeHead(403).end();
       return;
     }
-    res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' });
+    res.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream' });
     createReadStream(path).pipe(res);
   } catch {
-    res.writeHead(404).end('not found');
+    res.writeHead(404).end();
   }
 }).listen(port, () => {
-  console.log(`The Midnight Shift served at http://localhost:${port}`);
+  console.log('serving game/ at http://localhost:' + port);
 });

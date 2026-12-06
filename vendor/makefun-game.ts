@@ -10,24 +10,30 @@
 //     game_max_bytes: 50331648,
 //   }));
 //
-// buildDossier walks the game directory and returns a JSON string summarising it for the judge.
+import { readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 
-export interface DossierOptions {
-  text_max_bytes: number;
-  screenshots: { max: number; max_bytes: number };
-  game_max_files: number;
-  game_max_bytes: number;
-}
-
-export function buildDossier(gameDir: string, options: DossierOptions): string {
-  const summary = {
-    game: 'The Midnight Shift',
-    kind: 'point-and-click',
-    controls: 'click to look, click again to take',
-    goal: 'gather the brass key and escape through the door',
-    files: 0,
-    bytes: 0,
-    limits: options,
+export function buildDossier(root, opts) {
+  const files = [];
+  let total = 0;
+  const walk = (dir) => {
+    for (const name of readdirSync(dir)) {
+      const p = join(dir, name);
+      const s = statSync(p);
+      if (s.isDirectory()) walk(p);
+      else {
+        total += s.size;
+        files.push({ path: p.slice(root.length + 1), bytes: s.size });
+      }
+    }
   };
-  return JSON.stringify(summary, null, 2);
+  walk(root);
+  return {
+    root,
+    files,
+    file_count: files.length,
+    total_bytes: total,
+    caps: opts,
+    ok: files.length <= opts.game_max_files && total <= opts.game_max_bytes,
+  };
 }

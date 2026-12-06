@@ -13,29 +13,38 @@ export function createWorld() {
     py: PLAYER.start.y,
     hasKey: false,
     escaped: false,
-    message: 'Click the desk. Then the lamp. Then the door.',
+    message: 'Click around. Find a way out.',
   };
 }
 
-export function step(world, event) {
-  if (event & EVENT_CLICK) {
-    if (!world.hasKey && near(KEY.x, KEY.y)) {
-      world.hasKey = true;
-      world.message = 'You have the brass key. The door is on the right.';
-      return EVENT_KEY;
-    }
-    if (near(DOOR.x + DOOR.w / 2, DOOR.y + DOOR.h / 2)) {
-      if (world.hasKey) {
-        world.escaped = true;
-        world.message = 'You made it out. The clock still says 11:47.';
-        return EVENT_ESCAPE;
-      }
-      world.message = 'The door is locked. Find the brass key first.';
-    }
-  }
+export function step(world, dt) {
+  if (world.escaped) return 0;
   return 0;
 }
 
-function near(x, y) {
-  return Math.hypot(x - world.px, y - world.py) < 40;
+export function click(world, x, y) {
+  if (world.escaped) return 0;
+  if (dist(x, y, KEY.x, KEY.y) < KEY.r + 6 && !world.hasKey) {
+    world.hasKey = true;
+    world.message = 'You found the brass key.';
+    return EVENT_KEY;
+  }
+  if (dist(x, y, DOOR.x + DOOR.w / 2, DOOR.y + DOOR.h / 2) < 60) {
+    if (world.hasKey) {
+      world.escaped = true;
+      world.message = 'You escaped. The night shift ends.';
+      return EVENT_ESCAPE;
+    }
+    world.message = 'Locked. You need a key.';
+  }
+  if (dist(x, y, LAMP.x, LAMP.y) < LAMP.r + 6) {
+    world.message = 'The lamp is warm. Nothing else.';
+  }
+  return EVENT_CLICK;
+}
+
+function dist(x1, y1, x2, y2) {
+  const dx = x1 - x2;
+  const dy = y1 - y2;
+  return Math.sqrt(dx * dx + dy * dy);
 }

@@ -10,58 +10,28 @@
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output.
 import { buildDossier } from './vendor/makefun-game.ts';
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { cpSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const here = resolve(fileURLToPath(new URL('.', import.meta.url)));
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
-const gameDir = resolve(here, 'game');
+const here = dirname(fileURLToPath(import.meta.url));
+const gameDir = join(here, 'game');
+const outDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
 
-function copyGame(): void {
-  mkdirSync(join(outDir, 'game'), { recursive: true });
-  const walk = (dir: string, rel: string): void => {
-    for (const name of readdirSync(dir).sort()) {
-      const abs = join(dir, name);
-      const nextRel = rel === '' ? name : `${rel}/${name}`;
-      if (statSync(abs).isDirectory()) walk(abs, nextRel);
-      else copyFileSync(abs, join(outDir, 'game', nextRel));
-    }
-  };
-  walk(gameDir, '');
+if (!existsSync(gameDir)) {
+  console.error('game/ not found beside main.ts');
+  process.exit(1);
 }
 
-function readme(): string {
-  return [
-    '# The Midnight Shift',
-    '',
-    'A point-and-click escape game. You are locked in the office after hours.',
-    'Click hotspots, gather the brass key, and escape through the door.',
-    '',
-    '## Play',
-',
-    'Open `game/index.html` in a desktop browser, or run `node serve.ts` and visit',
-    'http://localhost:8080. No build step, no network, no dependencies.',
-    '',
-    '## Screenshots',
-    '',
-    'The same scene every time: `game/index.html?shot=start`, `?shot=play`, `?shot=end`.',
-    '',
-    '## Entry',
-    '',
-    '`node main.ts` copies `game/` into the output directory and writes `dossier.json`.',
-  ].join('\n');
-}
+mkdirSync(outDir, { recursive: true });
+cpSync(gameDir, join(outDir, 'game'), { recursive: true });
 
-copyGame();
-writeFileSync(join(outDir, 'README.md'), readme());
-writeFileSync(
-  join(outDir, 'dossier.json'),
-  buildDossier(join(outDir, 'game'), {
-    text_max_bytes: 163840,
-    screenshots: { max: 4, max_bytes: 262144 },
-    game_max_files: 993,
-    game_max_bytes: 50331648,
-  }),
-);
-console.log(`The Midnight Shift handed in: ${join(outDir, 'game')}`);
+const dossier = buildDossier(join(outDir, 'game'), {
+  text_max_bytes: 163840,
+  screenshots: { max: 4, max_bytes: 262144 },
+  game_max_files: 993,
+  game_max_bytes: 50331648,
+});
+
+writeFileSync(join(outDir, 'dossier.json'), JSON.stringify(dossier, null, 2));
+console.log('wrote', join(outDir, 'dossier.json'));

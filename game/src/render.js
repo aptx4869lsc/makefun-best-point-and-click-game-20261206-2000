@@ -24,26 +24,21 @@ export function createRenderer(canvas) {
     ctx.beginPath();
     ctx.arc(LAMP.x, LAMP.y, LAMP.r, 0, Math.PI * 2);
     ctx.fill();
-    if (!world.hasKey) {
+    if (world.hasKey) {
       ctx.fillStyle = PALETTE.key;
       ctx.beginPath();
       ctx.arc(KEY.x, KEY.y, KEY.r, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.fillStyle = world.escaped ? PALETTE.doorOpen : PALETTE.door;
+    ctx.fillStyle = PALETTE.door;
     ctx.fillRect(DOOR.x, DOOR.y, DOOR.w, DOOR.h);
     ctx.fillStyle = PALETTE.player;
     ctx.beginPath();
     ctx.arc(world.px, world.py, PLAYER.radius, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = PALETTE.dim;
-    ctx.beginPath();
-    ctx.arc(CLOCK.x, CLOCK.y, CLOCK.r, 0, Math.PI * 2);
-    ctx.fill();
     ctx.fillStyle = PALETTE.text;
     ctx.font = FONT;
-    ctx.textAlign = 'center';
-    ctx.fillText(world.message, FIELD.width / 2, FIELD.height - 24);
+    ctx.fillText(world.message, 40, 40);
   }
   return { draw };
 }

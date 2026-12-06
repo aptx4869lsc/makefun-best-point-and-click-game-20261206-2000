@@ -10,15 +10,14 @@ export function stageShot(canvas, name) {
     world.px = 400;
     world.py = 500;
     world.hasKey = true;
-    world.message = 'You have the brass key. The door is on the right.';
+    world.message = 'You found the brass key.';
   } else if (name === 'end') {
-    world.px = 1080;
+    world.px = 1120;
     world.py = 430;
     world.hasKey = true;
-    world.escaped = true;
-    world.message = 'You made it out. The clock still says 11:47.';
+    world.message = 'You escaped. The night shift ends.';
   } else {
-    world.message = 'Click the desk. Then the lamp. Then the door.';
+    world.message = 'Click around. Find a way out.';
   }
   renderer.draw(world);
   renderer.draw(world);
