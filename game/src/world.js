@@ -12,77 +12,44 @@ export function createWorld() {
     px: PLAYER.start.x,
     py: PLAYER.start.y,
     hasKey: false,
-    doorOpen: false,
     escaped: false,
-    message: 'Find a way out.',
-    messageTimer: 0,
+    message: 'Click around. Find the brass key.',
   };
 }
 
-export function step(world, input, dt) {
-  if (world.escaped) return 0;
-  let events = 0;
-  const dx = input.x - world.px;
-  const dy = input.y - world.py;
-  const dist = Math.hypot(dx, dy);
-  if (dist > 1) {
-    const move = Math.min(PLAYER.speed * dt, dist);
-    world.px += (dx / dist) * move;
-    world.py += (dy / dist) * move;
-  }
-  world.py = Math.min(world.py, FLOOR_Y);
-  if (input.actions & ACTION_CLICK) {
-    events |= EVENT_CLICK;
-    handleClick(world, input.x, input.y);
-  }
-  if (world.messageTimer > 0) world.messageTimer -= dt;
-  return events;
+function inside(x, y, r) {
+  return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 }
 
-function handleClick(world, x, y) {
-  if (hit(x, y, KEY) && !world.hasKey) {
+export function handle(world, actions, x, y) {
+  if (!(actions & 1)) return;
+  if (!world.hasKey && Math.hypot(x - KEY.x, y - KEY.y) < KEY.r + 6) {
     world.hasKey = true;
-    world.message = 'You took the brass key.';
-    world.messageTimer = 3;
+    world.message = 'Brass key acquired. The door is on the right.';
     return;
   }
-  if (hit(x, y, LAMP)) {
-    world.message = 'The desk lamp flickers. Nothing else happens.';
-    world.messageTimer = 3;
-    return;
-  }
-  if (hit(x, y, CLOCK)) {
-    world.message = '03:14. The clock is wrong, or you are.';
-    world.messageTimer = 3;
-    return;
-  }
-  if (hit(x, y, CHAIR)) {
-    world.message = 'An empty chair. Someone left mid-shift.';
-    world.messageTimer = 3;
-    return;
-  }
-  if (hit(x, y, DESK)) {
-    world.message = world.hasKey ? 'The drawer is empty now.' : 'The drawer is locked.';
-    world.messageTimer = 3;
-    return;
-  }
-  if (hit(x, y, DOOR)) {
+  if (inside(x, y, DOOR)) {
     if (world.hasKey) {
-      world.doorOpen = true;
       world.escaped = true;
-      world.message = 'The door swings open. You are out.';
-      world.messageTimer = 4;
+      world.message = 'You are out. The night shift never noticed.';
     } else {
-      world.message = 'The door is locked. You need a key.';
-      world.messageTimer = 3;
+      world.message = 'Locked. You need the key.';
     }
-    return;
   }
-  world.message = 'Nothing happens.';
-  world.messageTimer = 2;
 }
 
-function hit(x, y, obj) {
-  if (obj.r != null) return Math.hypot(x - obj.x, y - obj.y) <= obj.r;
-  return x >= obj.x && x <= obj.x + obj.w && y >= obj.y && y <= obj.y + obj.h;
+export function step(world, dt) {
+  // walk toward the last clicked point, capped at PLAYER.speed
+  if (world.target) {
+    const dx = world.target.x - world.px;
+    const dy = world.target.y - world.py;
+    const d = Math.hypot(dx, dy);
+    if (d > 1) {
+      const move = Math.min(PLAYER.speed * dt, d);
+      world.px += (dx / d) * move;
+      world.py += (dy / d) * move;
+    } else {
+      world.target = null;
+    }
+  }
 }

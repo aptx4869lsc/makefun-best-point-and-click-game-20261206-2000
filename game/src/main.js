@@ -12,44 +12,32 @@ const input = createInput(canvas);
 const renderer = createRenderer(canvas);
 const world = createWorld();
 
-function resize() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-}
-window.addEventListener('resize', resize);
-resize();
+const params = new URLSearchParams(location.search);
+const shot = params.get('shot');
 
-let last = performance.now();
-let acc = 0;
-function frame(now) {
-  const dt = Math.min((now - last) / 1000, 0.25);
-  last = now;
-  acc += dt;
-  while (acc >= STEP) {
-    step(world, input, STEP);
-    input.actions = 0;
-    acc -= STEP;
+function frame(t) {
+  if (shot) {
+    renderer.draw(world);
+    window.__shotReady = true;
+    return;
   }
+  const actions = input.consume();
+  if (actions) world.handle(actions, input.state.x, input.state.y);
+  world.px += 0; // movement handled in world.step via pointer target
+  step(world, STEP);
   renderer.draw(world);
   requestAnimationFrame(frame);
 }
 
-const params = new URLSearchParams(location.search);
-const shot = params.get('shot');
 if (shot === 'start') {
-  renderer.draw(world);
-  window.__shotReady = true;
+  world.px = PLAYER.start.x;
+  world.py = PLAYER.start.y;
 } else if (shot === 'play') {
   world.px = 400;
   world.py = 500;
   world.hasKey = true;
-  renderer.draw(world);
-  window.__shotReady = true;
 } else if (shot === 'end') {
   world.escaped = true;
-  world.doorOpen = true;
-  renderer.draw(world);
-  window.__shotReady = true;
-} else {
-  requestAnimationFrame(frame);
 }
+
+requestAnimationFrame(frame);

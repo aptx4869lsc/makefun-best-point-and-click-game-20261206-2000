@@ -10,10 +10,8 @@ export function stageShot(canvas, name) {
     world.px = 400;
     world.py = 500;
     world.hasKey = true;
-  }
-  if (name === 'end') {
+  } else if (name === 'end') {
     world.escaped = true;
-    world.doorOpen = true;
   }
   renderer.draw(world);
   return world;

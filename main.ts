@@ -10,35 +10,28 @@
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output.
 import { buildDossier } from './vendor/makefun-game.ts';
-import { cpSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { join, dirname } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const outDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
-const gameDir = join(here, 'game');
-const shotsDir = join(here, 'screenshots');
+const gameDir = resolve(here, 'game');
+const outDir = process.env.MAKEFUN_OUTPUT_DIR ? resolve(process.env.MAKEFUN_OUTPUT_DIR) : '/output';
 
-mkdirSync(outDir, { recursive: true });
-
-if (existsSync(gameDir)) {
+function main(): void {
+  if (!existsSync(gameDir)) {
+    throw new Error(`game directory not found at ${gameDir}`);
+  }
+  mkdirSync(outDir, { recursive: true });
   cpSync(gameDir, join(outDir, 'game'), { recursive: true });
-}
 
-const screenshots = existsSync(shotsDir)
-  ? ['1-start.jpg', '2-play.jpg', '3-end.jpg']
-      .map((name) => join(shotsDir, name))
-      .filter((p) => existsSync(p))
-  : [];
-
-writeFileSync(
-  join(outDir, 'dossier.json'),
-  buildDossier(outDir, {
+  const dossier = buildDossier(outDir, {
     text_max_bytes: 163840,
     screenshots: { max: 4, max_bytes: 262144 },
     game_max_files: 993,
     game_max_bytes: 50331648,
-  }),
-);
+  });
+  writeFileSync(join(outDir, 'dossier.json'), JSON.stringify(dossier, null, 2) + '\n');
+}
 
-console.log('The Midnight Shift handed to', outDir);
+main();

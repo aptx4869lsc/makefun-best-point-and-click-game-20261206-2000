@@ -16,5 +16,12 @@ export function createInput(canvas) {
   window.addEventListener('keydown', (e) => {
     if (CONFIRM.has(e.code)) state.actions |= ACTION_ENTER;
   });
-  return state;
+  return {
+    state,
+    consume() {
+      const a = state.actions;
+      state.actions = 0;
+      return a;
+    },
+  };
 }
