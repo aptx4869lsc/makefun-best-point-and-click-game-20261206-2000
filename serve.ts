@@ -10,26 +10,28 @@ const args = process.argv.slice(2);
 const portIndex = args.indexOf('--port');
 const port = portIndex >= 0 ? Number(args[portIndex + 1]) : 8080;
 
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
+const types = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+};
 
 createServer((req, res) => {
-  const url = normalize(decodeURIComponent(req.url ?? '/')).replace(/^([/\\])/, '');
-  const file = join(root, url === '.' ? 'index.html' : url);
-  if (!file.startsWith(root + sep) && file !== root) {
-    res.writeHead(403).end();
+  const path = normalize(join(root, decodeURIComponent(req.url.split('?')[0])));
+  if (!path.startsWith(root + sep) && path !== root) {
+    res.writeHead(403).end('forbidden');
     return;
   }
   try {
-    const stat = statSync(file);
-    if (stat.isDirectory()) {
-      createReadStream(join(file, 'index.html')).pipe(res);
+    const stat = statSync(path);
+    if (!stat.isFile()) {
+      res.writeHead(404).end('not found');
       return;
     }
-    res.writeHead(200, { 'content-type': types[extname(file)] || 'application/octet-stream' });
-    createReadStream(file).pipe(res);
+    res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' });
+    createReadStream(path).pipe(res);
   } catch {
     res.writeHead(404).end('not found');
   }
 }).listen(port, () => {
-  console.log('The Midnight Shift -> http://localhost:' + port);
+  console.log(`The Midnight Shift served at http://localhost:${port}`);
 });

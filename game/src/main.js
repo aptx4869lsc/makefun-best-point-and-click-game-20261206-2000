@@ -14,29 +14,29 @@ const renderer = createRenderer(canvas);
 const world = createWorld();
 
 const params = new URLSearchParams(location.search);
-const seed = Number(params.get('seed') || 1);
 const shot = params.get('shot');
+
+function frame(now) {
+  if (shot) return;
+  const dt = Math.min(0.1, (now - (frame.last ?? now)) / 1000);
+  frame.last = now;
+  const taken = input.take();
+  if (taken.actions) {
+    if (taken.actions & ACTION_CLICK) {
+      world.px = taken.x;
+      world.py = taken.y;
+      step(world, EVENT_CLICK);
+    }
+    if (taken.actions & ACTION_ENTER) step(world, EVENT_KEY);
+  }
+  for (let t = 0; t < dt; t += STEP) step(world, 0);
+  renderer.draw(world);
+  requestAnimationFrame(frame);
+}
 
 if (shot) {
   stageShot(canvas, shot);
   window.__shotReady = true;
 } else {
-  let last = performance.now();
-  function frame(now) {
-    let dt = (now - last) / 1000;
-    last = now;
-    if (dt > 0.25) dt = 0.25;
-    let acc = dt;
-    while (acc >= STEP) {
-      const acts = input.consume();
-      if (acts & ACTION_CLICK) world.click(input.x, input.y);
-      if (acts & ACTION_ENTER) world.interact();
-      const ev = step(world, STEP);
-      if (ev & EVENT_ESCAPE) break;
-      acc -= STEP;
-    }
-    renderer.draw(world);
-    requestAnimationFrame(frame);
-  }
   requestAnimationFrame(frame);
 }

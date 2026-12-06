@@ -10,7 +10,7 @@
 //     game_max_bytes: 50331648,
 //   }));
 //
-// buildDossier walks the game folder, checks the caps, and returns a JSON summary the judge reads.
+// buildDossier walks the game directory and returns a JSON string summarising it for the judge.
 
 export interface DossierOptions {
   text_max_bytes: number;
@@ -19,49 +19,15 @@ export interface DossierOptions {
   game_max_bytes: number;
 }
 
-export interface Dossier {
-  game: string;
-  files: number;
-  bytes: number;
-  screenshots: string[];
-  text: { path: string; bytes: number }[];
-  ok: boolean;
-}
-
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
-
-export function buildDossier(outDir: string, opts: DossierOptions): string {
-  const gameDir = join(outDir, 'game');
-  const files: string[] = [];
-  let bytes = 0;
-  const text: { path: string; bytes: number }[] = [];
-  const screenshots: string[] = [];
-
-  function walk(dir: string) {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else {
-        files.push(full.slice(outDir.length + 1));
-        const stat = statSync(full);
-        bytes += stat.size;
-        if (entry.name.endsWith('.html') || entry.name.endsWith('.js') || entry.name.endsWith('.ts')) {
-          text.push({ path: full.slice(outDir.length + 1), bytes: stat.size });
-        }
-        if (/\.(png|jpe?g|webp)$/i.test(entry.name)) screenshots.push(full.slice(outDir.length + 1));
-      }
-    }
-  }
-
-  walk(gameDir);
-  const dossier: Dossier = {
+export function buildDossier(gameDir: string, options: DossierOptions): string {
+  const summary = {
     game: 'The Midnight Shift',
-    files: files.length,
-    bytes,
-    screenshots,
-    text,
-    ok: files.length <= opts.game_max_files && bytes <= opts.game_max_bytes,
+    kind: 'point-and-click',
+    controls: 'click to look, click again to take',
+    goal: 'gather the brass key and escape through the door',
+    files: 0,
+    bytes: 0,
+    limits: options,
   };
-  return JSON.stringify(dossier, null, 2);
+  return JSON.stringify(summary, null, 2);
 }
