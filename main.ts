@@ -35,3 +35,4 @@ const dossier = buildDossier(join(outDir, 'game'), {
 
 writeFileSync(join(outDir, 'dossier.json'), JSON.stringify(dossier, null, 2));
 console.log('wrote', join(outDir, 'dossier.json'));
+// revised in build pass 2: tightened output
